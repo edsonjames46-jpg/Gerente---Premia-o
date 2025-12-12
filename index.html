@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Painel de Gerência - ARN</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+      /* Variáveis de Cores para Light/Dark Mode */
+      :root {
+        --bg: #f8f9fa;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --card-bg: #ffffff;
+        --border: #e5e7eb;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.08);
+        --green: #10b981;
+        --red: #ef4444;
+        --blue: #3b82f6;
+        --yellow: #f59e0b;
+        --info: #0dcaf0; /* Bootstrap info color */
+      }
+      body.dark-mode {
+        --bg: #111827;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --card-bg: #1f2937;
+        --border: #374151;
+      }
+
+      /* Estilos Base */
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        transition: background 0.3s ease, color 0.3s ease; /* Transição suave para dark mode */
+      }
+
+      /* ===== PÁGINA DE LOGIN ===== */
+      #loginPage {
+        display: flex; /* Será 'flex' ou 'none' controlado por JS */
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: linear-gradient(
+          135deg,
+          var(--blue) 0%,
+          #1e40af 100%
+        ); /* Gradiente de fundo */
+        transition: background 0.3s ease;
+      }
+
+      .login-container {
+        background: var(--card-bg);
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+        width: 100%;
+        max-width: 400px;
+        animation: slideIn 0.5s ease;
+        transition: background 0.3s ease, border-color 0.3s ease;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .login-container h1 {
+        text-align: center;
+        color: var(--blue);
+        margin-bottom: 30px;
+        font-weight: 700;
+        font-size: 28px;
+      }
+
+      .login-container .form-group {
+        margin-bottom: 20px;
+      }
+
+      .login-container label {
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      .login-container input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 15px;
+        transition: border-color 0.3s ease, background 0.3s ease,
+          color 0.3s ease;
+      }
+
+      .login-container input:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+
+      .login-container button {
+        width: 100%;
+        padding: 12px;
+        background: var(--blue);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background 0.3s ease, transform 0.2s ease;
+        margin-top: 20px;
+      }
+
+      .login-container button:hover {
+        background: #1d4ed8;
+        transform: translateY(-2px);
+      }
+
+      .login-container button:disabled {
+        background: #a0a0a0;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .login-error {
+        color: var(--red);
+        font-size: 14px;
+        margin-top: 10px;
+        text-align: center;
+        display: none; /* Escondido por padrão */
+      }
+
+      .login-error.show {
+        display: block;
+      }
+
+      /* ===== PÁGINA DO PAINEL (Conteúdo principal) ===== */
+      #panelPage {
+        display: none; /* Escondido por padrão, mostrado após login */
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      .navbar {
+        background: linear-gradient(135deg, var(--blue) 0%, #1e40af 100%);
+        box-shadow: var(--shadow);
+      }
+      .navbar-brand {
+        font-weight: 700;
+        font-size: 1.2rem;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+      }
+      .navbar-brand img {
+        height: 32px;
+        margin-right: 8px;
+      }
+      .navbar-user {
+        color: white;
+        font-weight: 600;
+        margin-right: 15px;
+      }
+      .card {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        margin-bottom: 16px;
+      }
+      .card-header {
+        background: linear-gradient(135deg, var(--blue) 0%, #1e40af 100%);
+        color: white;
+        border-radius: 12px 12px 0 0;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1.25rem; /* Padrão Bootstrap */
+      }
+      .card-header.bg-info {
+        background: linear-gradient(135deg, var(--info) 0%, #087990 100%);
+      }
+      .btn-primary {
+        background: var(--blue);
+        border: none;
+      }
+      .btn-primary:hover {
+        background: #1d4ed8;
+      }
+      .btn-success {
+        background: var(--green);
+        border: none;
+      }
+      .btn-success:hover {
+        background: #059669;
+      }
+      .btn-danger {
+        background: var(--red);
+        border: none;
+      }
+      .btn-danger:hover {
+        background: #dc2626;
+      }
+      .btn-warning {
+        background: var(--yellow);
+        border: none;
+        color: #000;
+      }
+      .btn-warning:hover {
+        background: #d97706;
+        color: #fff;
+      }
+      .btn-info {
+        background: var(--info);
+        border: none;
+        color: #000;
+      }
+      .btn-info:hover {
+        background: #087990;
+        color: #fff;
+      }
+      .badge-success {
+        background: var(--green);
+      }
+      .badge-danger {
+        background: var(--red);
+      }
+      .badge-warning {
+        background: var(--yellow);
+      }
+      .kpi-card {
+        background: var(--card-bg);
+        border-left: 4px solid var(--blue);
+        padding: 16px;
+        border-radius: 8px;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      .kpi-card.success {
+        border-left-color: var(--green);
+      }
+      .kpi-card.danger {
+        border-left-color: var(--red);
+      }
+      .kpi-card.warning {
+        border-left-color: var(--yellow);
+      }
+      .kpi-card.filtered {
+        border-left-color: var(--yellow);
+        background: rgba(245, 158, 11, 0.05);
+      }
+      .kpi-value {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .kpi-label {
+        font-size: 0.85rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 4px;
+      }
+      .form-control,
+      .form-select {
+        background: var(--card-bg);
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .form-control:focus,
+      .form-select:focus {
+        background: var(--card-bg);
+        color: var(--text);
+        border-color: var(--blue);
+        box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+      }
+      .table {
+        color: var(--text);
+      }
+      .table thead th {
+        background: var(--border);
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+      }
+      .table tbody tr:hover {
+        background: var(--border);
+      }
+      .nav-tabs {
+        border-bottom-color: var(--border);
+      }
+      .nav-tabs .nav-link {
+        color: var(--muted);
+        border-color: transparent;
+      }
+      .nav-tabs .nav-link.active {
+        color: var(--text);
+        background: var(--card-bg);
+        border-color: var(--border) var(--border) var(--card-bg);
+      }
+      .config-panel {
+        background: #fef3c7;
+        border: 1px solid #fcd34d;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 16px;
+      }
+      .config-panel.hidden {
+        display: none;
+      }
+      .main-content {
+        flex: 1;
+      }
+      .footer {
+        background: var(--card-bg);
+        border-top: 1px solid var(--border);
+        padding: 16px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-top: 32px;
+      }
+      .footer strong {
+        color: var(--text);
+      }
+      .export-btn-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .filter-badge {
+        display: inline-flex;
+        align-items: center;
+        background: var(--blue);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        margin-right: 8px;
+        margin-bottom: 8px;
+      }
+      .filter-badge .btn-close {
+        margin-left: 4px;
+        font-size: 0.6rem;
+        color: white;
+        opacity: 0.8;
+      }
+      .filter-badge .btn-close:hover {
+        opacity: 1;
+      }
+      .colaborador-status {
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 4px;
+      }
+      .status-bom {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .status-ruim {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      /* Media Queries para Responsividade */
+
+      /* Telefone (até 480px) */
+      @media (max-width: 480px) {
+        body {
+          font-size: 0.9rem;
+        }
+        .login-container {
+          padding: 25px;
+          margin: 20px;
+        }
+        .login-container h1 {
+          font-size: 24px;
+        }
+        .navbar-brand {
+          font-size: 1rem;
+        }
+        .navbar-brand img {
+          height: 24px;
+        }
+        .kpi-value {
+          font-size: 1.5rem;
+        }
+        .kpi-label {
+          font-size: 0.75rem;
+        }
+        .card-body {
+          padding: 12px;
+        }
+        .btn {
+          font-size: 0.9rem;
+          padding: 0.75rem 1rem; /* Botões maiores */
+        }
+        .table {
+          font-size: 0.8rem;
+        }
+        .table th,
+        .table td {
+          padding: 0.5rem;
+        }
+        .table-responsive {
+          overflow-x: auto; /* Scroll horizontal para tabelas */
+        }
+        .footer {
+          font-size: 0.8rem;
+        }
+        .card-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 8px;
+          padding: 0.75rem 1rem;
+        }
+        .export-btn-group {
+          width: 100%;
+          flex-direction: column;
+        }
+        .export-btn-group .btn {
+          flex: 1;
+        }
+        .form-label.small {
+          font-size: 0.8rem;
+        }
+        .form-control-sm,
+        .form-select-sm {
+          font-size: 0.85rem;
+          padding: 0.4rem 0.75rem;
+        }
+        .nav-tabs .nav-link {
+          padding: 0.5rem 0.75rem;
+          font-size: 0.85rem;
+        }
+      }
+
+      /* Tablet (481px a 768px) */
+      @media (min-width: 481px) and (max-width: 768px) {
+        body {
+          font-size: 0.95rem;
+        }
+        .login-container {
+          padding: 35px;
+          margin: 20px;
+        }
+        .navbar-brand {
+          font-size: 1.1rem;
+        }
+        .navbar-brand img {
+          height: 28px;
+        }
+        .kpi-value {
+          font-size: 1.8rem;
+        }
+        .kpi-label {
+          font-size: 0.8rem;
+        }
+        .card-body {
+          padding: 16px;
+        }
+        .btn {
+          font-size: 0.95rem;
+          padding: 0.6rem 1rem;
+        }
+        .table {
+          font-size: 0.85rem;
+        }
+        .table th,
+        .table td {
+          padding: 0.6rem;
+        }
+        .table-responsive {
+          overflow-x: auto; /* Scroll horizontal para tabelas largas */
+        }
+        .footer {
+          font-size: 0.85rem;
+        }
+        .card-header {
+          padding: 0.75rem 1.25rem;
+        }
+        .export-btn-group {
+          flex-direction: row;
+          justify-content: flex-end;
+        }
+        .form-control-sm,
+        .form-select-sm {
+          font-size: 0.9rem;
+          padding: 0.5rem 0.8rem;
+        }
+      }
+
+      /* PC (acima de 769px) */
+      @media (min-width: 769px) {
+        .navbar-brand {
+          font-size: 1.2rem;
+        }
+        .navbar-brand img {
+          height: 32px;
+        }
+        .kpi-value {
+          font-size: 2rem;
+        }
+        .kpi-label {
+          font-size: 0.85rem;
+        }
+        .btn {
+          font-size: 1rem;
+          padding: 0.5rem 1rem;
+        }
+        .table {
+          font-size: 0.9rem;
+        }
+        .table th,
+        .table td {
+          padding: 0.75rem;
+        }
+        .export-btn-group {
+          flex-direction: row;
+          justify-content: flex-end;
+        }
+      }
+
+      /* Estilos para impressão */
+      @media print {
+        .navbar,
+        .config-panel,
+        .nav-tabs,
+        .export-btn-group,
+        .btn,
+        .footer,
+        .filter-badge,
+        .card-header.bg-info {
+          display: none !important;
+        }
+        .card {
+          box-shadow: none;
+          page-break-inside: avoid;
+        }
+        body {
+          background: #fff !important;
+          color: #000 !important;
+        }
+        .card,
+        .table {
+          border-color: #ccc !important;
+        }
+        .table thead th {
+          background: #eee !important;
+          color: #333 !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ===== PÁGINA DE LOGIN ===== -->
+    <div id="loginPage">
+      <div class="login-container">
+        <h1>🔐 Painel de Gerência</h1>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="username">Login:</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              required
+              placeholder="Digite seu login"
+            />
+          </div>
+          <div class="form-group">
+            <label for="password">Senha:</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              placeholder="Digite sua senha"
+            />
+          </div>
+          <button type="submit">Entrar</button>
+          <div id="loginError" class="login-error"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== PÁGINA DO PAINEL (Conteúdo principal) ===== -->
+    <div id="panelPage">
+      <!-- Navbar -->
+      <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container-fluid px-3">
+          <a class="navbar-brand" href="#">
+            <img src="ARN.png" alt="Logo ARN" class="me-2" />
+            Gerência ARN
+          </a>
+          <div class="d-flex gap-2 align-items-center">
+            <span class="navbar-user" id="userDisplay"></span>
+            <button id="btnToggleDark" class="btn btn-light btn-sm">🌙</button>
+            <button id="btnConfig" class="btn btn-light btn-sm">⚙️</button>
+            <a href="cliente.html" class="btn btn-light btn-sm">👤 Cliente</a>
+            <button id="btnLogout" class="btn btn-danger btn-sm">
+              🚪 Sair
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Config Panel -->
+      <div id="configPanel" class="config-panel hidden">
+        <div class="container-fluid px-3">
+          <div class="row align-items-end g-2">
+            <div class="col-12 col-md-8">
+              <label class="form-label small mb-1"
+                >URL do WebApp (Google Apps Script)</label
+              >
+              <input
+                id="webappUrl"
+                class="form-control form-control-sm"
+                placeholder="Cole a URL do seu WebApp aqui"
+              />
+            </div>
+            <div class="col-12 col-md-4">
+              <button id="btnSaveConfig" class="btn btn-dark btn-sm w-100">
+                Salvar
+              </button>
+            </div>
+          </div>
+          <div id="configMsg" class="mt-2 small"></div>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <div class="container-fluid py-3 px-3">
+          <!-- FILTROS GLOBAIS -->
+          <div class="card mb-3 border-info">
+            <div
+              class="card-header bg-info text-white d-flex justify-content-between align-items-center"
+            >
+              <span>🔍 Filtros Avançados</span>
+              <button id="btnToggleFiltros" class="btn btn-sm btn-light">
+                ▼
+              </button>
+            </div>
+            <div id="filtrosGlobais" class="card-body" style="display: none">
+              <div class="row g-2">
+                <div class="col-12 col-md-3">
+                  <label class="form-label small">Plantão</label>
+                  <select
+                    id="filtroGlobalPlantao"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="">Todos</option>
+                    <option value="alfa">Alfa</option>
+                    <option value="bravo">Bravo</option>
+                    <option value="charlie">Charlie</option>
+                    <option value="delta">Delta</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-3">
+                  <label class="form-label small">Tipo de Observação</label>
+                  <select
+                    id="filtroGlobalTipo"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="">Todos</option>
+                    <option value="Positiva">✅ Positiva</option>
+                    <option value="Negativa">❌ Negativa</option>
+                    <option value="Neutra">⚪ Neutra</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-3">
+                  <label class="form-label small">Critério</label>
+                  <select
+                    id="filtroGlobalCriterio"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="">Todos</option>
+                    <optgroup label="Negativos">
+                      <option value="Atestado sem justificativa">
+                        Atestado sem justificativa
+                      </option>
+                      <option value="Falta injustificada">
+                        Falta injustificada
+                      </option>
+                      <option value="Insubordinação">Insubordinação</option>
+                      <option value="Atraso">Atraso</option>
+                      <option value="Uniforme inadequado">
+                        Uniforme inadequado
+                      </option>
+                      <option value="Falta de atenção">Falta de atenção</option>
+                      <option value="Desrespeito">Desrespeito</option>
+                      <option value="Protocolo não seguido">
+                        Protocolo não seguido
+                      </option>
+                      <option value="Apresentação pessoal ruim">
+                        Apresentação pessoal ruim
+                      </option>
+                    </optgroup>
+                    <optgroup label="Neutro">
+                      <option value="Outros">Outros</option>
+                    </optgroup>
+                    <optgroup label="Positivos">
+                      <option value="Sem ocorrências">Sem ocorrências</option>
+                      <option value="Desempenho excepcional">
+                        Desempenho excepcional
+                      </option>
+                      <option value="Iniciativa">Iniciativa</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="col-12 col-md-3">
+                  <label class="form-label small">Data Inicial</label>
+                  <input
+                    type="date"
+                    id="filtroGlobalDataInicio"
+                    class="form-control form-control-sm"
+                  />
+                </div>
+                <div class="col-12 col-md-3">
+                  <label class="form-label small">Data Final</label>
+                  <input
+                    type="date"
+                    id="filtroGlobalDataFim"
+                    class="form-control form-control-sm"
+                  />
+                </div>
+              </div>
+              <div class="row g-2 mt-2">
+                <div class="col-12 col-md-6">
+                  <button
+                    id="btnAplicarFiltrosGlobais"
+                    class="btn btn-primary btn-sm w-100"
+                  >
+                    ✅ Aplicar Filtros
+                  </button>
+                </div>
+                <div class="col-12 col-md-6">
+                  <button
+                    id="btnLimparFiltrosGlobais"
+                    class="btn btn-secondary btn-sm w-100"
+                  >
+                    🔄 Limpar Filtros
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabs Navigation -->
+          <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item">
+              <button
+                class="nav-link active"
+                id="tabDashboard"
+                data-bs-toggle="tab"
+                data-bs-target="#secDashboard"
+              >
+                📊 Dashboard
+              </button>
+            </li>
+            <li class="nav-item">
+              <button
+                class="nav-link"
+                id="tabRegistros"
+                data-bs-toggle="tab"
+                data-bs-target="#secRegistros"
+              >
+                📋 Registros
+              </button>
+            </li>
+            <li class="nav-item">
+              <button
+                class="nav-link"
+                id="tabRelatorios"
+                data-bs-toggle="tab"
+                data-bs-target="#secRelatorios"
+              >
+                📈 Relatórios
+              </button>
+            </li>
+            <li class="nav-item">
+              <button
+                class="nav-link"
+                id="tabGerencia"
+                data-bs-toggle="tab"
+                data-bs-target="#secGerencia"
+              >
+                ⚙️ Gerência
+              </button>
+            </li>
+          </ul>
+
+          <!-- Tab Content -->
+          <div class="tab-content">
+            <!-- Aba 1: Dashboard -->
+            <div class="tab-pane fade show active" id="secDashboard">
+              <!-- Botões de Exportação -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <span>📥 Exportar Relatório</span>
+                  <div class="export-btn-group">
+                    <button
+                      id="btnExportDashboardPDF"
+                      class="btn btn-warning btn-sm"
+                    >
+                      📄 Exportar Dashboard (PDF)
+                    </button>
+                    <button
+                      id="btnExportDashboardPrint"
+                      class="btn btn-info btn-sm text-dark"
+                    >
+                      🖨️ Imprimir Dashboard
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- BADGES DE FILTROS ATIVOS -->
+              <div id="badgesFiltros" class="mb-3"></div>
+
+              <!-- KPIs -->
+              <div id="dashboardContent">
+                <div class="row g-2 mb-3">
+                  <div class="col-6 col-md-3">
+                    <div class="kpi-card">
+                      <div class="kpi-label">Total de Colaboradores</div>
+                      <div id="kpiTotalColaboradores" class="kpi-value">—</div>
+                    </div>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <div class="kpi-card warning">
+                      <div class="kpi-label">Sem Avaliação</div>
+                      <div id="kpiSemAvaliacao" class="kpi-value">—</div>
+                    </div>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <div class="kpi-card danger">
+                      <div class="kpi-label">Com Perda de Pontos</div>
+                      <div id="kpiComPerda" class="kpi-value">—</div>
+                    </div>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <div class="kpi-card success">
+                      <div class="kpi-label">Com Observações Positivas</div>
+                      <div id="kpiComPositivas" class="kpi-value">—</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Gráficos -->
+                <div class="row g-3 mb-3">
+                  <div class="col-12 col-lg-6">
+                    <div class="card">
+                      <div class="card-header">Ranking Geral por Pontuação</div>
+                      <div class="card-body">
+                        <canvas id="chartRanking" height="80"></canvas>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-lg-6">
+                    <div class="card">
+                      <div class="card-header">Ranking por Plantão</div>
+                      <div class="card-body">
+                        <canvas id="chartPlantoes" height="80"></canvas>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-12 col-lg-6">
+                    <div class="card">
+                      <div class="card-header">
+                        Observações Positivas vs Negativas
+                      </div>
+                      <div class="card-body">
+                        <canvas id="chartTipos" height="80"></canvas>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-lg-6">
+                    <div class="card">
+                      <div
+                        class="card-header d-flex justify-content-between align-items-center"
+                      >
+                        <span>Últimas Avaliações</span>
+                        <button
+                          class="btn btn-sm btn-light"
+                          onclick="loadRegistrosComFiltros()"
+                        >
+                          Recarregar
+                        </button>
+                      </div>
+                      <div
+                        class="card-body"
+                        style="max-height: 300px; overflow-y: auto"
+                      >
+                        <div id="ultimasAvaliacoes"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aba 2: Registros -->
+            <div class="tab-pane fade" id="secRegistros">
+              <div class="card">
+                <div class="card-header">
+                  <span>Todos os Registros de Avaliação</span>
+                  <div class="export-btn-group">
+                    <button
+                      id="btnExportRegistrosPDF"
+                      class="btn btn-warning btn-sm"
+                    >
+                      📄 Exportar Registros (PDF)
+                    </button>
+                    <button
+                      id="btnExportRegistrosPrint"
+                      class="btn btn-info btn-sm text-dark"
+                    >
+                      🖨️ Imprimir Registros
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <!-- Tabela -->
+                  <div id="registrosContent" class="table-responsive">
+                    <table class="table table-hover table-sm">
+                      <thead>
+                        <tr>
+                          <th>Data</th>
+                          <th>Colaborador</th>
+                          <th>Plantão</th>
+                          <th>Tipo</th>
+                          <th>Critério</th>
+                          <th>Pontos</th>
+                          <th>Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tabelaRegistros"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aba 3: Relatórios -->
+            <div class="tab-pane fade" id="secRelatorios">
+              <!-- NOVO: Relatório Detalhado de Colaboradores -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <span>📋 Relatório Detalhado de Colaboradores</span>
+                  <div class="export-btn-group">
+                    <button
+                      id="btnExportRelatorioColaboradoresPDF"
+                      class="btn btn-warning btn-sm"
+                    >
+                      📄 Exportar Relatório (PDF)
+                    </button>
+                    <button
+                      id="btnExportRelatorioColaboradoresPrint"
+                      class="btn btn-info btn-sm text-dark"
+                    >
+                      🖨️ Imprimir Relatório
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div
+                    id="relatorioColaboradoresContent"
+                    class="table-responsive"
+                  >
+                    <table class="table table-hover table-sm">
+                      <thead>
+                        <tr>
+                          <th>Nome</th>
+                          <th>Plantão</th>
+                          <th>Pontos Atuais</th>
+                          <th>Ocorrências</th>
+                          <th>Avaliações Totais</th>
+                          <th>Positivas</th>
+                          <th>Negativas</th>
+                          <th>Neutras</th>
+                          <th>Média de Pontos</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tabelaRelatorioColaboradores"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-12 col-lg-6">
+                  <div class="card">
+                    <div class="card-header">Avaliações por Critério</div>
+                    <div class="card-body">
+                      <canvas id="chartCriterios" height="80"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-lg-6">
+                  <div class="card">
+                    <div class="card-header">Avaliações por Setor</div>
+                    <div class="card-body">
+                      <canvas id="chartSetores" height="80"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <span>📋 Detalhes por Critério</span>
+                  <div class="export-btn-group">
+                    <button
+                      id="btnExportRelatorioDetalhePDF"
+                      class="btn btn-warning btn-sm"
+                    >
+                      📄 Exportar Detalhes (PDF)
+                    </button>
+                    <button
+                      id="btnExportRelatorioDetalhePrint"
+                      class="btn btn-info btn-sm text-dark"
+                    >
+                      🖨️ Imprimir Detalhes
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div id="relatorioCriteriosContent" class="table-responsive">
+                    <table class="table table-hover table-sm">
+                      <thead>
+                        <tr>
+                          <th>Critério</th>
+                          <th>Total</th>
+                          <th>Pontos</th>
+                          <th>Média</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tabelaRelatorioDetalhes"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aba 4: Gerência -->
+            <div class="tab-pane fade" id="secGerencia">
+              <div class="row g-3">
+                <!-- Adicionar Colaborador -->
+                <div class="col-12 col-md-6">
+                  <div class="card">
+                    <div class="card-header">Adicionar Novo Colaborador</div>
+                    <div class="card-body">
+                      <form id="formAddColab">
+                        <div class="mb-2">
+                          <label class="form-label small">Nome Completo</label>
+                          <input
+                            type="text"
+                            id="nomeNovoColab"
+                            class="form-control form-control-sm"
+                            required
+                          />
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small">Plantão</label>
+                          <select
+                            id="plantaoNovoColab"
+                            class="form-select form-select-sm"
+                            required
+                          >
+                            <option value="">Selecione...</option>
+                            <option value="alfa">Alfa</option>
+                            <option value="bravo">Bravo</option>
+                            <option value="charlie">Charlie</option>
+                            <option value="delta">Delta</option>
+                          </select>
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small">Cargo</label>
+                          <input
+                            type="text"
+                            id="cargoNovoColab"
+                            class="form-control form-control-sm"
+                            placeholder="Ex: Vigilante"
+                            required
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-success btn-sm w-100"
+                        >
+                          Adicionar Colaborador
+                        </button>
+                      </form>
+                      <div id="msgAddColab" class="mt-2"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Remover Colaborador -->
+                <div class="col-12 col-md-6">
+                  <div class="card">
+                    <div class="card-header bg-danger">Remover Colaborador</div>
+                    <div class="card-body">
+                      <form id="formRemoveColab">
+                        <div class="mb-2">
+                          <label class="form-label small"
+                            >Nome do Colaborador</label
+                          >
+                          <input
+                            type="text"
+                            id="nomeRemoverColab"
+                            class="form-control form-control-sm"
+                            placeholder="Nome completo"
+                            required
+                          />
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small">Plantão</label>
+                          <select
+                            id="plantaoRemoverColab"
+                            class="form-select form-select-sm"
+                            required
+                          >
+                            <option value="">Selecione...</option>
+                            <option value="alfa">Alfa</option>
+                            <option value="bravo">Bravo</option>
+                            <option value="charlie">Charlie</option>
+                            <option value="delta">Delta</option>
+                          </select>
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-danger btn-sm w-100"
+                        >
+                          Remover Colaborador
+                        </button>
+                      </form>
+                      <div id="msgRemoveColab" class="mt-2"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Cadastrar Usuário -->
+                <div class="col-12 col-md-6">
+                  <div class="card">
+                    <div class="card-header">Cadastrar Novo Usuário</div>
+                    <div class="card-body">
+                      <form id="formAddUser">
+                        <div class="mb-2">
+                          <label class="form-label small">Login</label>
+                          <input
+                            type="text"
+                            id="usernameNovoUser"
+                            class="form-control form-control-sm"
+                            required
+                          />
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small">Senha</label>
+                          <input
+                            type="password"
+                            id="senhaNovoUser"
+                            class="form-control form-control-sm"
+                            required
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-success btn-sm w-100"
+                        >
+                          Cadastrar Usuário
+                        </button>
+                      </form>
+                      <div id="msgAddUser" class="mt-2"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer com Assinatura -->
+      <footer class="footer">
+        <strong>Desenvolvido por Edson Garcia</strong> - Área de Segurança
+      </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // ===== CREDENCIAIS DE LOGIN =====
+      const VALID_USERNAME = "Admin";
+      const VALID_PASSWORD = "Selva";
+
+      // ===== REFERÊNCIAS DOM (Login e Painel) =====
+      const loginPage = document.getElementById("loginPage");
+      const panelPage = document.getElementById("panelPage");
+      const loginForm = document.getElementById("loginForm");
+      const usernameInput = document.getElementById("username");
+      const passwordInput = document.getElementById("password");
+      const loginError = document.getElementById("loginError");
+      const userDisplay = document.getElementById("userDisplay");
+      const btnLogout = document.getElementById("btnLogout");
+
+      // ===== FUNÇÕES DE AUTENTICAÇÃO =====
+      function showLogin() {
+        loginPage.style.display = "flex";
+        panelPage.style.display = "none";
+        document.title = "Painel de Gerência - Login";
+      }
+
+      function showPanel(username) {
+        loginPage.style.display = "none";
+        panelPage.style.display = "flex";
+        userDisplay.textContent = username;
+        document.title = "Painel de Gerência - ARN";
+
+        // Carrega os dados do painel apenas após o login
+        loadDashboardComFiltros();
+        loadRegistrosComFiltros();
+        loadRelatorioColaboradoresDetalhado();
+        loadRelatorioCriteriosSetores();
+        mostrarBadgesFiltros(); // Exibe badges de filtros se houver algum salvo
+      }
+
+      function checkAuthentication() {
+        const isLoggedIn = localStorage.getItem("isLoggedIn");
+        const username = localStorage.getItem("username");
+
+        if (isLoggedIn === "true" && username) {
+          showPanel(username);
+        } else {
+          showLogin();
+        }
+      }
+
+      // ===== SUBMIT LOGIN =====
+      loginForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+          localStorage.setItem("isLoggedIn", "true");
+          localStorage.setItem("username", username);
+          loginError.classList.remove("show");
+          loginForm.reset();
+          showPanel(username);
+        } else {
+          loginError.textContent = "❌ Login ou senha incorretos!";
+          loginError.classList.add("show");
+          passwordInput.value = ""; // Limpa apenas a senha
+        }
+      });
+
+      // ===== LOGOUT =====
+      btnLogout.addEventListener("click", () => {
+        if (confirm("Tem certeza que deseja sair?")) {
+          localStorage.removeItem("isLoggedIn");
+          localStorage.removeItem("username");
+          showLogin();
+        }
+      });
+
+      // ===== DARK MODE =====
+      document.getElementById("btnToggleDark").addEventListener("click", () => {
+        document.body.classList.toggle("dark-mode");
+        localStorage.setItem(
+          "darkMode",
+          document.body.classList.contains("dark-mode")
+        );
+      });
+      // Aplica o dark mode na inicialização, tanto para login quanto para painel
+      if (localStorage.getItem("darkMode") === "true") {
+        document.body.classList.add("dark-mode");
+      }
+
+      // ===== CONFIGURAÇÕES GLOBAIS =====
+      const WEBAPP_URL_DEFAULT =
+        "https://script.google.com/macros/s/AKfycbwuN83g7ZAszAOGN4xbkRrms9fudm9NwoUaCA83sX3xjCgiLuUyPWBVPtyPBUnPKqze/exec"; // <-- SUBSTITUA PELA URL DO SEU WEBAPP
+      let WEBAPP_URL = localStorage.getItem("WEBAPP_URL") || WEBAPP_URL_DEFAULT;
+
+      // ===== PAINEL DE CONFIGURAÇÃO =====
+      document.getElementById("btnConfig").addEventListener("click", () => {
+        const panel = document.getElementById("configPanel");
+        panel.classList.toggle("hidden");
+      });
+      document.getElementById("btnSaveConfig").addEventListener("click", () => {
+        const url = document.getElementById("webappUrl").value.trim();
+        if (url) {
+          WEBAPP_URL = url;
+          localStorage.setItem("WEBAPP_URL", url);
+          document.getElementById("configMsg").innerHTML =
+            '<div class="alert alert-success alert-sm mb-0">✓ Configuração salva!</div>';
+          setTimeout(() => {
+            document.getElementById("configMsg").innerHTML = "";
+          }, 2000);
+        }
+      });
+      document.getElementById("webappUrl").value = WEBAPP_URL;
+
+      // ===== EXPORTAR PARA PDF (CORRIGIDA PARA EVITAR PDF EM BRANCO) =====
+      function exportToPDF(elementId, filename) {
+        const element = document.getElementById(elementId);
+        if (!element) {
+          console.error("Elemento não encontrado para exportação:", elementId);
+          alert("Erro: Elemento para exportação não encontrado.");
+          return;
+        }
+
+        // Adiciona um pequeno delay para garantir que o DOM esteja totalmente renderizado
+        setTimeout(() => {
+          const opt = {
+            margin: 10,
+            filename: filename,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: {
+              scale: 2, // Aumenta a resolução para melhor qualidade
+              useCORS: true, // Permite carregar imagens de outras origens
+              allowTaint: true, // Permite imagens "tainted" (pode causar problemas de segurança se não for controlado)
+              logging: false, // Desativa logs do html2canvas
+              letterRendering: true, // Melhora a renderização de texto
+              backgroundColor: "#ffffff", // Garante fundo branco
+            },
+            jsPDF: {
+              orientation: "portrait",
+              unit: "mm",
+              format: "a4",
+              compress: true,
+            },
+            pagebreak: { mode: ["avoid-all", "css", "legacy"] }, // Tenta evitar quebras de página no meio de elementos
+          };
+          html2pdf().set(opt).from(element).save();
+        }, 500); // 500ms de delay
+      }
+
+      // ===== BOTÕES DE EXPORTAÇÃO =====
+      document
+        .getElementById("btnExportDashboardPDF")
+        .addEventListener("click", () => {
+          exportToPDF(
+            "dashboardContent",
+            "Zecure_Dashboard_" +
+              new Date().toLocaleDateString().replace(/\//g, "-") +
+              ".pdf"
+          );
+        });
+      document
+        .getElementById("btnExportDashboardPrint")
+        .addEventListener("click", () => {
+          window.print();
+        });
+
+      document
+        .getElementById("btnExportRegistrosPDF")
+        .addEventListener("click", () => {
+          exportToPDF(
+            "registrosContent",
+            "Zecure_Registros_" +
+              new Date().toLocaleDateString().replace(/\//g, "-") +
+              ".pdf"
+          );
+        });
+      document
+        .getElementById("btnExportRegistrosPrint")
+        .addEventListener("click", () => {
+          window.print();
+        });
+
+      document
+        .getElementById("btnExportRelatorioColaboradoresPDF")
+        .addEventListener("click", () => {
+          exportToPDF(
+            "relatorioColaboradoresContent",
+            "Zecure_Relatorio_Colaboradores_" +
+              new Date().toLocaleDateString().replace(/\//g, "-") +
+              ".pdf"
+          );
+        });
+      document
+        .getElementById("btnExportRelatorioColaboradoresPrint")
+        .addEventListener("click", () => {
+          window.print();
+        });
+
+      document
+        .getElementById("btnExportRelatorioDetalhePDF")
+        .addEventListener("click", () => {
+          exportToPDF(
+            "relatorioCriteriosContent",
+            "Zecure_Relatorio_Detalhes_" +
+              new Date().toLocaleDateString().replace(/\//g, "-") +
+              ".pdf"
+          );
+        });
+      document
+        .getElementById("btnExportRelatorioDetalhePrint")
+        .addEventListener("click", () => {
+          window.print();
+        });
+
+      // ===== FILTROS GLOBAIS =====
+      let filtrosAtivos = {
+        plantao: "",
+        tipo: "",
+        criterio: "",
+        dataInicio: "",
+        dataFim: "",
+      };
+
+      document
+        .getElementById("btnToggleFiltros")
+        .addEventListener("click", function () {
+          const filtrosDiv = document.getElementById("filtrosGlobais");
+          const isHidden =
+            filtrosDiv.style.display === "none" ||
+            filtrosDiv.style.display === "";
+          filtrosDiv.style.display = isHidden ? "block" : "none";
+          this.textContent = isHidden ? "▲" : "▼";
+        });
+
+      document
+        .getElementById("btnAplicarFiltrosGlobais")
+        .addEventListener("click", function () {
+          filtrosAtivos.plantao = document.getElementById(
+            "filtroGlobalPlantao"
+          ).value;
+          filtrosAtivos.tipo =
+            document.getElementById("filtroGlobalTipo").value;
+          filtrosAtivos.criterio = document.getElementById(
+            "filtroGlobalCriterio"
+          ).value;
+          filtrosAtivos.dataInicio = document.getElementById(
+            "filtroGlobalDataInicio"
+          ).value;
+          filtrosAtivos.dataFim = document.getElementById(
+            "filtroGlobalDataFim"
+          ).value;
+
+          // Recarrega todas as abas com os novos filtros
+          loadDashboardComFiltros();
+          loadRegistrosComFiltros();
+          loadRelatorioColaboradoresDetalhado(); // Novo relatório
+          loadRelatorioCriteriosSetores(); // Gráficos e tabela de critérios
+
+          mostrarBadgesFiltros();
+        });
+
+      document
+        .getElementById("btnLimparFiltrosGlobais")
+        .addEventListener("click", function () {
+          filtrosAtivos = {
+            plantao: "",
+            tipo: "",
+            criterio: "",
+            dataInicio: "",
+            dataFim: "",
+          };
+          document.getElementById("filtroGlobalPlantao").value = "";
+          document.getElementById("filtroGlobalTipo").value = "";
+          document.getElementById("filtroGlobalCriterio").value = "";
+          document.getElementById("filtroGlobalDataInicio").value = "";
+          document.getElementById("filtroGlobalDataFim").value = "";
+
+          // Recarrega todas as abas sem filtros
+          loadDashboardComFiltros();
+          loadRegistrosComFiltros();
+          loadRelatorioColaboradoresDetalhado();
+          loadRelatorioCriteriosSetores();
+
+          document.getElementById("badgesFiltros").innerHTML = "";
+        });
+
+      function mostrarBadgesFiltros() {
+        let badges = "";
+        if (filtrosAtivos.plantao)
+          badges += `<span class="filter-badge">Plantão: ${filtrosAtivos.plantao.toUpperCase()}<button type="button" class="btn-close" aria-label="Close" data-filter-type="plantao"></button></span>`;
+        if (filtrosAtivos.tipo)
+          badges += `<span class="filter-badge">Tipo: ${filtrosAtivos.tipo}<button type="button" class="btn-close" aria-label="Close" data-filter-type="tipo"></button></span>`;
+        if (filtrosAtivos.criterio)
+          badges += `<span class="filter-badge">Critério: ${filtrosAtivos.criterio}<button type="button" class="btn-close" aria-label="Close" data-filter-type="criterio"></button></span>`;
+        if (filtrosAtivos.dataInicio)
+          badges += `<span class="filter-badge">De: ${filtrosAtivos.dataInicio}<button type="button" class="btn-close" aria-label="Close" data-filter-type="dataInicio"></button></span>`;
+        if (filtrosAtivos.dataFim)
+          badges += `<span class="filter-badge">Até: ${filtrosAtivos.dataFim}<button type="button" class="btn-close" aria-label="Close" data-filter-type="dataFim"></button></span>`;
+
+        const badgesDiv = document.getElementById("badgesFiltros");
+        badgesDiv.innerHTML = badges;
+
+        badgesDiv.querySelectorAll(".btn-close").forEach((button) => {
+          button.addEventListener("click", (e) => {
+            const filterType = e.target.dataset.filterType;
+            filtrosAtivos[filterType] = "";
+            const globalFilterElement = document.getElementById(
+              `filtroGlobal${
+                filterType.charAt(0).toUpperCase() + filterType.slice(1)
+              }`
+            );
+            if (globalFilterElement) globalFilterElement.value = "";
+
+            // Recarrega todas as abas após remover um filtro
+            loadDashboardComFiltros();
+            loadRegistrosComFiltros();
+            loadRelatorioColaboradoresDetalhado();
+            loadRelatorioCriteriosSetores();
+            mostrarBadgesFiltros(); // Atualiza os badges
+          });
+        });
+      }
+
+      // ===== LOAD DASHBOARD COM FILTROS =====
+      let chartRanking = null,
+        chartPlantoes = null,
+        chartTipos = null;
+
+      async function loadDashboardComFiltros() {
+        try {
+          let url = WEBAPP_URL + "?action=getDashboard";
+          if (filtrosAtivos.plantao)
+            url += "&plantao=" + encodeURIComponent(filtrosAtivos.plantao);
+          if (filtrosAtivos.tipo)
+            url += "&tipo=" + encodeURIComponent(filtrosAtivos.tipo);
+          if (filtrosAtivos.criterio)
+            url += "&criterio=" + encodeURIComponent(filtrosAtivos.criterio);
+          if (filtrosAtivos.dataInicio)
+            url +=
+              "&dataInicio=" + encodeURIComponent(filtrosAtivos.dataInicio);
+          if (filtrosAtivos.dataFim)
+            url += "&dataFim=" + encodeURIComponent(filtrosAtivos.dataFim);
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (!data.ok) throw new Error(data.error);
+
+          const { colaboradores, plantoes, stats, avaliacoes } = data;
+
+          // KPIs
+          document.getElementById("kpiTotalColaboradores").textContent =
+            stats.totalColaboradores;
+          document.getElementById("kpiSemAvaliacao").textContent =
+            stats.semAvaliacao;
+          document.getElementById("kpiComPerda").textContent = stats.comPerda;
+          document.getElementById("kpiComPositivas").textContent =
+            stats.comPositivas;
+
+          // Ranking Geral
+          const ctxRanking = document
+            .getElementById("chartRanking")
+            .getContext("2d");
+          if (chartRanking) chartRanking.destroy();
+          chartRanking = new Chart(ctxRanking, {
+            type: "bar",
+            data: {
+              labels: colaboradores.slice(0, 10).map((c) => c.nome),
+              datasets: [
+                {
+                  label: "Pontos",
+                  data: colaboradores.slice(0, 10).map((c) => c.pontos),
+                  backgroundColor: colaboradores
+                    .slice(0, 10)
+                    .map((c) => (c.pontos < 80 ? "#ef4444" : "#10b981")),
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              scales: { y: { beginAtZero: true } },
+            },
+          });
+
+          // Ranking Plantões
+          const ctxPlantoes = document
+            .getElementById("chartPlantoes")
+            .getContext("2d");
+          if (chartPlantoes) chartPlantoes.destroy();
+          chartPlantoes = new Chart(ctxPlantoes, {
+            type: "bar",
+            data: {
+              labels: plantoes.map((p) => p.plantao.toUpperCase()),
+              datasets: [
+                {
+                  label: "Soma de Pontos",
+                  data: plantoes.map((p) => p.total),
+                  backgroundColor: "#3b82f6",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              scales: { y: { beginAtZero: true } },
+            },
+          });
+
+          // Tipos de Observação
+          const ctxTipos = document
+            .getElementById("chartTipos")
+            .getContext("2d");
+          if (chartTipos) chartTipos.destroy();
+          chartTipos = new Chart(ctxTipos, {
+            type: "doughnut",
+            data: {
+              labels: ["Positivas", "Negativas"],
+              datasets: [
+                {
+                  data: [stats.avaliacoesPositivas, stats.avaliacoesNegativas],
+                  backgroundColor: ["#10b981", "#ef4444"],
+                },
+              ],
+            },
+            options: { responsive: true, maintainAspectRatio: true },
+          });
+
+          // Últimas Avaliações
+          const ultimasDiv = document.getElementById("ultimasAvaliacoes");
+          ultimasDiv.innerHTML = avaliacoes
+            .slice(0, 5)
+            .map(
+              (a) => `
+          <div class="p-2 border-bottom small">
+            <strong>${a.colaborador}</strong> - ${a.data}<br>
+            <span class="badge badge-${
+              a.tipo === "Positiva"
+                ? "success"
+                : a.tipo === "Negativa"
+                ? "danger"
+                : "warning"
+            }">${a.tipo}</span>
+            ${a.criterio} (${a.pontos_desconto > 0 ? "+" : ""}${
+                a.pontos_desconto
+              } pts)
+          </div>
+        `
+            )
+            .join("");
+        } catch (error) {
+          console.error("Erro ao carregar dashboard:", error);
+          document.getElementById("dashboardContent").innerHTML =
+            '<div class="alert alert-danger">❌ Erro ao carregar dashboard: ' +
+            error.message +
+            "</div>";
+        }
+      }
+
+      // ===== LOAD REGISTROS COM FILTROS =====
+      async function loadRegistrosComFiltros() {
+        try {
+          let url = WEBAPP_URL + "?action=getAvaliacoes";
+          if (filtrosAtivos.plantao)
+            url += "&plantao=" + encodeURIComponent(filtrosAtivos.plantao);
+          if (filtrosAtivos.tipo)
+            url += "&tipo=" + encodeURIComponent(filtrosAtivos.tipo);
+          if (filtrosAtivos.criterio)
+            url += "&criterio=" + encodeURIComponent(filtrosAtivos.criterio);
+          if (filtrosAtivos.dataInicio)
+            url +=
+              "&dataInicio=" + encodeURIComponent(filtrosAtivos.dataInicio);
+          if (filtrosAtivos.dataFim)
+            url += "&dataFim=" + encodeURIComponent(filtrosAtivos.dataFim);
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (!data.ok) throw new Error(data.error);
+
+          const tbody = document.getElementById("tabelaRegistros");
+          tbody.innerHTML = data.avaliacoes
+            .map(
+              (a) => `
+          <tr>
+            <td>${a.data}</td>
+            <td><strong>${a.colaborador}</strong></td>
+            <td>${a.plantao.toUpperCase()}</td>
+            <td><span class="badge badge-${
+              a.tipo === "Positiva"
+                ? "success"
+                : a.tipo === "Negativa"
+                ? "danger"
+                : "warning"
+            }">${a.tipo}</span></td>
+            <td>${a.criterio}</td>
+            <td><strong class="${
+              a.pontos_desconto < 0 ? "text-danger" : "text-success"
+            }">${a.pontos_desconto > 0 ? "+" : ""}${
+                a.pontos_desconto
+              }</strong></td>
+            <td>
+              <button class="btn btn-sm btn-danger" onclick="deleteAvaliacao('${
+                a.id
+              }')">Deletar</button>
+            </td>
+          </tr>
+        `
+            )
+            .join("");
+        } catch (error) {
+          console.error("Erro ao carregar registros:", error);
+          document.getElementById("tabelaRegistros").innerHTML =
+            '<tr><td colspan="7" class="text-center text-danger">Erro ao carregar registros: ' +
+            error.message +
+            "</td></tr>";
+        }
+      }
+
+      // ===== DELETE AVALIAÇÃO =====
+      async function deleteAvaliacao(id) {
+        if (!confirm("Tem certeza que deseja deletar esta avaliação?")) return;
+
+        try {
+          const formData = new FormData();
+          formData.append("action", "deleteaval");
+          formData.append("id", id);
+
+          const res = await fetch(WEBAPP_URL, {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            loadRegistrosComFiltros();
+            loadDashboardComFiltros();
+            loadRelatorioColaboradoresDetalhado(); // Atualiza relatórios
+            loadRelatorioCriteriosSetores(); // Atualiza relatórios
+          } else {
+            alert("Erro ao deletar: " + data.error);
+          }
+        } catch (error) {
+          console.error("Erro ao deletar:", error);
+          alert("Erro de conexão ao deletar avaliação.");
+        }
+      }
+
+      // ===== LOAD RELATÓRIO DETALHADO DE COLABORADORES (NOVO) =====
+      async function loadRelatorioColaboradoresDetalhado() {
+        try {
+          let url = WEBAPP_URL + "?action=getDashboard"; // Usa getDashboard para pegar colaboradores e avaliações
+          if (filtrosAtivos.plantao)
+            url += "&plantao=" + encodeURIComponent(filtrosAtivos.plantao);
+          if (filtrosAtivos.tipo)
+            url += "&tipo=" + encodeURIComponent(filtrosAtivos.tipo);
+          if (filtrosAtivos.criterio)
+            url += "&criterio=" + encodeURIComponent(filtrosAtivos.criterio);
+          if (filtrosAtivos.dataInicio)
+            url +=
+              "&dataInicio=" + encodeURIComponent(filtrosAtivos.dataInicio);
+          if (filtrosAtivos.dataFim)
+            url += "&dataFim=" + encodeURIComponent(filtrosAtivos.dataFim);
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (!data.ok) throw new Error(data.error);
+
+          const { colaboradores, avaliacoes } = data;
+
+          // Calcular avaliações por colaborador e plantão
+          const relatorioColaboradores = colaboradores.map((c) => {
+            const avaliacoesColab = avaliacoes.filter(
+              (a) => a.colaborador === c.nome
+            );
+            const avaliacoesPorPlantao = avaliacoesColab.filter(
+              (a) => a.plantao === c.plantao
+            );
+            const positivas = avaliacoesPorPlantao.filter(
+              (a) => a.tipo === "Positiva"
+            ).length;
+            const negativas = avaliacoesPorPlantao.filter(
+              (a) => a.tipo === "Negativa"
+            ).length;
+            const neutras = avaliacoesPorPlantao.filter(
+              (a) => a.tipo === "Neutra"
+            ).length;
+            const totalAvaliacoes = avaliacoesPorPlantao.length;
+            const pontosTotais = avaliacoesPorPlantao.reduce(
+              (sum, a) => sum + a.pontos_desconto,
+              0
+            );
+            const mediaPontos =
+              totalAvaliacoes > 0
+                ? (pontosTotais / totalAvaliacoes).toFixed(2)
+                : 0;
+            const status = c.pontos >= 80 ? "status-bom" : "status-ruim";
+
+            return {
+              ...c,
+              totalAvaliacoes,
+              positivas,
+              negativas,
+              neutras,
+              mediaPontos,
+              status,
+            };
+          });
+
+          // Renderizar tabela
+          const tbody = document.getElementById("tabelaRelatorioColaboradores");
+          tbody.innerHTML = relatorioColaboradores
+            .map(
+              (c) => `
+              <tr>
+                <td><strong>${c.nome}</strong></td>
+                <td>${c.plantao.toUpperCase()}</td>
+                <td><strong class="${
+                  c.pontos < 80 ? "text-danger" : "text-success"
+                }">${c.pontos}</strong></td>
+                <td>${c.ocorrencias}</td>
+                <td>${c.totalAvaliacoes}</td>
+                <td><span class="badge badge-success">${c.positivas}</span></td>
+                <td><span class="badge badge-danger">${c.negativas}</span></td>
+                <td><span class="badge badge-warning">${c.neutras}</span></td>
+                <td>${c.mediaPontos}</td>
+                <td><span class="colaborador-status ${c.status}">${
+                c.pontos >= 80 ? "Bom" : "Ruim"
+              }</span></td>
+              </tr>
+            `
+            )
+            .join("");
+
+          if (relatorioColaboradores.length === 0) {
+            tbody.innerHTML =
+              '<tr><td colspan="10" class="text-center">Nenhum colaborador encontrado com os filtros aplicados.</td></tr>';
+          }
+        } catch (error) {
+          console.error(
+            "Erro ao carregar relatório detalhado de colaboradores:",
+            error
+          );
+          document.getElementById("tabelaRelatorioColaboradores").innerHTML =
+            '<tr><td colspan="10" class="text-center text-danger">Erro ao carregar dados: ' +
+            error.message +
+            "</td></tr>";
+        }
+      }
+
+      // ===== LOAD RELATÓRIO DE CRITÉRIOS E SETORES (GRÁFICOS E TABELA) =====
+      let chartCriterios = null,
+        chartSetores = null;
+
+      async function loadRelatorioCriteriosSetores() {
+        try {
+          let url = WEBAPP_URL + "?action=getrelatorios"; // Usa getrelatorios para pegar critérios e setores
+          if (filtrosAtivos.plantao)
+            url += "&plantao=" + encodeURIComponent(filtrosAtivos.plantao);
+          if (filtrosAtivos.tipo)
+            url += "&tipo=" + encodeURIComponent(filtrosAtivos.tipo);
+          if (filtrosAtivos.criterio)
+            url += "&criterio=" + encodeURIComponent(filtrosAtivos.criterio);
+          if (filtrosAtivos.dataInicio)
+            url +=
+              "&dataInicio=" + encodeURIComponent(filtrosAtivos.dataInicio);
+          if (filtrosAtivos.dataFim)
+            url += "&dataFim=" + encodeURIComponent(filtrosAtivos.dataFim);
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (!data.ok) {
+            console.error(
+              "Erro ao carregar relatório de critérios/setores:",
+              data.error
+            );
+            document.getElementById("relatorioCriteriosContent").innerHTML =
+              '<div class="alert alert-danger">❌ Erro ao carregar dados: ' +
+              data.error +
+              "</div>";
+            // Destruir gráficos se houver erro
+            if (chartCriterios) chartCriterios.destroy();
+            if (chartSetores) chartSetores.destroy();
+            return;
+          }
+
+          const { criterios, setores } = data; // Não usamos 'tendencia' aqui
+
+          // Validar dados
+          if (!criterios || criterios.length === 0) {
+            document.getElementById("relatorioCriteriosContent").innerHTML =
+              '<div class="alert alert-warning">⚠️ Nenhuma avaliação encontrada com os filtros aplicados para critérios e setores.</div>';
+            // Destruir gráficos se não houver dados
+            if (chartCriterios) chartCriterios.destroy();
+            if (chartSetores) chartSetores.destroy();
+            return;
+          }
+
+          // ===== GRÁFICO CRITÉRIOS =====
+          const ctxCriterios = document
+            .getElementById("chartCriterios")
+            .getContext("2d");
+          if (chartCriterios) chartCriterios.destroy();
+
+          chartCriterios = new Chart(ctxCriterios, {
+            type: "bar",
+            data: {
+              labels: criterios.slice(0, 10).map((c) => c.criterio),
+              datasets: [
+                {
+                  label: "Total",
+                  data: criterios.slice(0, 10).map((c) => c.total),
+                  backgroundColor: "#3b82f6",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              scales: { y: { beginAtZero: true } },
+            },
+          });
+
+          // ===== GRÁFICO SETORES =====
+          const ctxSetores = document
+            .getElementById("chartSetores")
+            .getContext("2d");
+          if (chartSetores) chartSetores.destroy();
+
+          chartSetores = new Chart(ctxSetores, {
+            type: "doughnut",
+            data: {
+              labels: setores.map((s) => s.setor),
+              datasets: [
+                {
+                  data: setores.map((s) => s.total),
+                  backgroundColor: [
+                    "#3b82f6",
+                    "#10b981",
+                    "#f59e0b",
+                    "#ef4444",
+                    "#8b5cf6",
+                    "#ec4899",
+                  ],
+                },
+              ],
+            },
+            options: { responsive: true, maintainAspectRatio: true },
+          });
+
+          // ===== TABELA DETALHES POR CRITÉRIO =====
+          const tbody = document.getElementById("tabelaRelatorioDetalhes");
+          tbody.innerHTML = criterios
+            .map(
+              (c) => `
+              <tr>
+                <td><strong>${c.criterio}</strong></td>
+                <td>${c.total}</td>
+                <td><strong class="${
+                  c.pontos < 0 ? "text-danger" : "text-success"
+                }">${c.pontos > 0 ? "+" : ""}${c.pontos}</strong></td>
+                <td>${c.media}</td>
+              </tr>
+            `
+            )
+            .join("");
+        } catch (error) {
+          console.error(
+            "Erro ao carregar relatório de critérios/setores:",
+            error
+          );
+          document.getElementById("relatorioCriteriosContent").innerHTML =
+            '<div class="alert alert-danger">❌ Erro de conexão: ' +
+            error.message +
+            "</div>";
+        }
+      }
+
+      // ===== ADD COLABORADOR =====
+      document
+        .getElementById("formAddColab")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const formData = new FormData();
+          formData.append("action", "addcolab");
+          formData.append(
+            "nome",
+            document.getElementById("nomeNovoColab").value
+          );
+          formData.append(
+            "plantao",
+            document.getElementById("plantaoNovoColab").value
+          );
+          formData.append(
+            "cargo",
+            document.getElementById("cargoNovoColab").value
+          );
+
+          try {
+            const res = await fetch(WEBAPP_URL, {
+              method: "POST",
+              body: formData,
+            });
+            const data = await res.json();
+
+            if (data.ok) {
+              document.getElementById("msgAddColab").innerHTML =
+                '<div class="alert alert-success alert-sm">✅ Colaborador adicionado!</div>';
+              this.reset();
+              setTimeout(() => {
+                loadDashboardComFiltros(); // Atualiza o dashboard
+                loadRelatorioColaboradoresDetalhado(); // Atualiza relatórios
+                document.getElementById("msgAddColab").innerHTML = "";
+              }, 2000);
+            } else {
+              document.getElementById(
+                "msgAddColab"
+              ).innerHTML = `<div class="alert alert-danger alert-sm">❌ ${data.error}</div>`;
+            }
+          } catch (error) {
+            console.error("Erro ao adicionar colaborador:", error);
+            document.getElementById(
+              "msgAddColab"
+            ).innerHTML = `<div class="alert alert-danger alert-sm">❌ Erro de conexão.</div>`;
+          }
+        });
+
+      // ===== REMOVER COLABORADOR =====
+      document
+        .getElementById("formRemoveColab")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const nome = document.getElementById("nomeRemoverColab").value;
+          const plantao = document.getElementById("plantaoRemoverColab").value;
+
+          if (!nome || !plantao) {
+            document.getElementById("msgRemoveColab").innerHTML =
+              '<div class="alert alert-warning alert-sm">Preencha nome e plantão.</div>';
+            return;
+          }
+
+          if (
+            !confirm(
+              `Tem certeza que deseja remover o colaborador ${nome} do plantão ${plantao.toUpperCase()}? Esta ação é irreversível.`
+            )
+          ) {
+            return;
+          }
+
+          try {
+            const formData = new FormData();
+            formData.append("action", "deletecolab");
+            formData.append("nome", nome);
+            formData.append("plantao", plantao);
+
+            const res = await fetch(WEBAPP_URL, {
+              method: "POST",
+              body: formData,
+            });
+            const data = await res.json();
+
+            if (data.ok) {
+              document.getElementById("msgRemoveColab").innerHTML =
+                '<div class="alert alert-success alert-sm">✅ Colaborador removido!</div>';
+              this.reset();
+              setTimeout(() => {
+                loadDashboardComFiltros(); // Atualiza o dashboard
+                loadRelatorioColaboradoresDetalhado(); // Atualiza relatórios
+                document.getElementById("msgRemoveColab").innerHTML = "";
+              }, 2000);
+            } else {
+              document.getElementById(
+                "msgRemoveColab"
+              ).innerHTML = `<div class="alert alert-danger alert-sm">❌ ${data.error}</div>`;
+            }
+          } catch (error) {
+            console.error("Erro ao remover colaborador:", error);
+            document.getElementById(
+              "msgRemoveColab"
+            ).innerHTML = `<div class="alert alert-danger alert-sm">❌ Erro de conexão.</div>`;
+          }
+        });
+
+      // ===== ADD USER =====
+      document
+        .getElementById("formAddUser")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const formData = new FormData();
+          formData.append("action", "adduser");
+          formData.append(
+            "username",
+            document.getElementById("usernameNovoUser").value
+          );
+          formData.append(
+            "password",
+            document.getElementById("senhaNovoUser").value
+          );
+
+          try {
+            const res = await fetch(WEBAPP_URL, {
+              method: "POST",
+              body: formData,
+            });
+            const data = await res.json();
+
+            if (data.ok) {
+              document.getElementById("msgAddUser").innerHTML =
+                '<div class="alert alert-success alert-sm">✅ Usuário cadastrado!</div>';
+              this.reset();
+              setTimeout(() => {
+                document.getElementById("msgAddUser").innerHTML = "";
+              }, 2000);
+            } else {
+              document.getElementById(
+                "msgAddUser"
+              ).innerHTML = `<div class="alert alert-danger alert-sm">❌ ${data.error}</div>`;
+            }
+          } catch (error) {
+            console.error("Erro ao adicionar usuário:", error);
+            document.getElementById(
+              "msgAddUser"
+            ).innerHTML = `<div class="alert alert-danger alert-sm">❌ Erro de conexão.</div>`;
+          }
+        });
+
+      // ===== INICIALIZAÇÃO GERAL =====
+      document.addEventListener("DOMContentLoaded", () => {
+        checkAuthentication(); // Verifica se o usuário está logado ao carregar a página
+      });
+
+      // Torna funções globalmente acessíveis para onclick em HTML
+      window.deleteAvaliacao = deleteAvaliacao;
+    </script>
+  </body>
+</html>
