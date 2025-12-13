@@ -563,6 +563,8 @@
         body {
           background: #fff !important;
           color: #000 !important;
+          -webkit-print-color-adjust: exact; /* ✅ NOVO: Preserva cores */
+          print-color-adjust: exact;
         }
         .card,
         .table {
@@ -572,6 +574,33 @@
           background: #eee !important;
           color: #333 !important;
         }
+        /* ✅ NOVO: Garante que tabelas apareçam completas */
+        .table-responsive {
+            overflow-x: visible !important;
+        }
+        .table {
+            font-size: 0.8rem; /* ✅ NOVO: Reduz fonte para caber mais */
+            width: 100%;
+        }
+        .table th,
+        .table td {
+            padding: 0.4rem; /* ✅ NOVO: Reduz padding */
+            word-break: break-word; /* ✅ NOVO: Quebra palavras longas */
+            white-space: normal; /* ✅ NOVO: Permite quebra de linha */
+        }
+      }
+
+      /* ✅ NOVO: Adicionar ao CSS */
+      .table-responsive {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+      }
+
+      .table th,
+      .table td {
+          white-space: normal;
+          word-break: break-word;
+          vertical-align: middle;
       }
     </style>
   </head>
@@ -959,7 +988,7 @@
                           <th>Tipo</th>
                           <th>Critério</th>
                           <th>Pontos</th>
-                          <th>Ações</th>
+                          <!-- REMOVIDO: <th>Ações</th> -->
                         </tr>
                       </thead>
                       <tbody id="tabelaRegistros"></tbody>
@@ -1352,14 +1381,16 @@
               logging: false, // Desativa logs do html2canvas
               letterRendering: true, // Melhora a renderização de texto
               backgroundColor: "#ffffff", // Garante fundo branco
+              dpi: 192, // ✅ NOVO: Aumenta resolução
             },
             jsPDF: {
-              orientation: "portrait",
+              orientation: "landscape", // ✅ NOVO: Landscape para tabelas largas
               unit: "mm",
               format: "a4",
               compress: true,
             },
             pagebreak: { mode: ["avoid-all", "css", "legacy"] }, // Tenta evitar quebras de página no meio de elementos
+            timeout: 15000, // ✅ NOVO: Aumenta timeout para 15s
           };
           html2pdf().set(opt).from(element).save();
         }, 500); // 500ms de delay
@@ -1717,11 +1748,11 @@
             }">${a.pontos_desconto > 0 ? "+" : ""}${
                 a.pontos_desconto
               }</strong></td>
-            <td>
+            <!-- REMOVIDO: <td>
               <button class="btn btn-sm btn-danger" onclick="deleteAvaliacao('${
                 a.id
               }')">Deletar</button>
-            </td>
+            </td> -->
           </tr>
         `
             )
@@ -1729,13 +1760,15 @@
         } catch (error) {
           console.error("Erro ao carregar registros:", error);
           document.getElementById("tabelaRegistros").innerHTML =
-            '<tr><td colspan="7" class="text-center text-danger">Erro ao carregar registros: ' +
+            '<tr><td colspan="6" class="text-center text-danger">Erro ao carregar registros: ' +
             error.message +
             "</td></tr>";
         }
       }
 
       // ===== DELETE AVALIAÇÃO =====
+      // A função deleteAvaliacao foi mantida, mas não é mais chamada na tabela de registros.
+      // Ela pode ser útil se você quiser reintroduzir a funcionalidade de exclusão em outro lugar.
       async function deleteAvaliacao(id) {
         if (!confirm("Tem certeza que deseja deletar esta avaliação?")) return;
 
@@ -1767,7 +1800,7 @@
       // ===== LOAD RELATÓRIO DETALHADO DE COLABORADORES (NOVO) =====
       async function loadRelatorioColaboradoresDetalhado() {
         try {
-          let url = WEBAPP_URL + "?action=getDashboard"; // Usa getDashboard para pegar colaboradores e avaliações
+          let url = WEBAPP_URL + "?action=getDashboard"; // Usa getDashboard para pegar colaboradores e avaliacoes
           if (filtrosAtivos.plantao)
             url += "&plantao=" + encodeURIComponent(filtrosAtivos.plantao);
           if (filtrosAtivos.tipo)
@@ -1904,7 +1937,7 @@
             return;
           }
 
-          const { criterios, setores } = data; // Não usamos 'tendencia' aqui
+          const { criterios, setores } = data; // Nao usamos 'tendencia' aqui
 
           // Validar dados
           if (!criterios || criterios.length === 0) {
